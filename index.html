@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SpellQuest Kids 🌿</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --green-dark:  #2e7d32;
+      --green-mid:   #388e3c;
+      --green-light: #81c784;
+      --green-pale:  #c8e6c9;
+      --green-bg:    #e8f5e9;
+      --cream:       #f9fbe7;
+      --yellow:      #ffe082;
+      --yellow-dark: #f9a825;
+      --orange:      #e65100;
+      --shadow:      0 4px 14px rgba(0,0,0,0.12);
+      --radius:      22px;
+    }
+
+    body {
+      font-family: 'Segoe UI', 'Arial Rounded MT Bold', Arial, sans-serif;
+      background: linear-gradient(160deg, var(--green-bg) 0%, var(--cream) 55%, var(--green-bg) 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      overflow-x: hidden;
+    }
+
+    /* ── SCREENS ── */
+    .screen {
+      display: none;
+      width: 100%;
+      max-width: 480px;
+      min-height: 100vh;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 16px 32px;
+      position: relative;
+      z-index: 1;
+      gap: 16px;
+    }
+    .screen.active { display: flex; }
+
+    /* ── TITLE ── */
+    #screen-title { justify-content: center; text-align: center; }
+
+    .title-mascot { font-size: 90px; animation: bounce 2.2s ease-in-out infinite; display: block; }
+
+    .game-title {
+      font-size: 48px; font-weight: 900;
+      color: var(--green-dark);
+      text-shadow: 3px 3px 0 var(--green-pale);
+      line-height: 1.1;
+    }
+    .game-subtitle { font-size: 17px; color: var(--green-mid); font-style: italic; margin-top: 6px; }
+
+    .stars-badge {
+      background: var(--yellow); border-radius: 30px;
+      padding: 9px 26px; font-size: 19px; font-weight: 800; color: var(--orange);
+      display: inline-block; margin-top: 4px;
+    }
+
+    /* ── BUTTONS ── */
+    .btn {
+      border: none; border-radius: 50px; font-size: 20px; font-weight: 900;
+      cursor: pointer; padding: 16px 36px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      transition: transform .1s, box-shadow .1s;
+      -webkit-tap-highlight-color: transparent; user-select: none;
+    }
+    .btn:active { transform: scale(0.93) translateY(3px); box-shadow: none !important; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--green-mid), var(--green-dark));
+      color: #fff;
+      box-shadow: 0 6px 0 #1b5e20, 0 8px 16px rgba(0,0,0,.2);
+    }
+    .btn-secondary {
+      background: var(--yellow); color: var(--orange);
+      box-shadow: 0 5px 0 #e65100, 0 8px 12px rgba(0,0,0,.15);
+    }
+    .btn-audio {
+      background: linear-gradient(135deg, #4fc3f7, #0288d1);
+      color: #fff; font-size: 17px; padding: 13px 28px;
+      box-shadow: 0 5px 0 #01579b, 0 8px 12px rgba(0,0,0,.2);
+    }
+    .btn-hint {
+      background: #fff8e1; color: var(--orange);
+      border: 3px solid var(--yellow); font-size: 16px; padding: 11px 22px;
+      box-shadow: 0 4px 0 var(--yellow);
+    }
+    .btn-clear {
+      background: #fce4ec; color: #c62828;
+      border: 3px solid #ef9a9a; font-size: 16px; padding: 11px 22px;
+      box-shadow: 0 4px 0 #ef9a9a;
+    }
+
+    /* ── BACK BTN ── */
+    .back-btn {
+      position: absolute; top: 16px; left: 16px;
+      background: #fff; border: 2px solid var(--green-pale);
+      border-radius: 50%; width: 42px; height: 42px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; cursor: pointer; box-shadow: var(--shadow); z-index: 10;
+    }
+
+    /* ── WORLD SELECT ── */
+    .screen-title { font-size: 26px; font-weight: 900; color: var(--green-dark); }
+    .screen-sub   { font-size: 14px; color: var(--green-mid); margin-top: 2px; }
+
+    .world-card {
+      width: 100%; background: #fff;
+      border-radius: var(--radius); padding: 18px 20px;
+      display: flex; align-items: center; gap: 16px;
+      box-shadow: var(--shadow); border: 3px solid var(--green-pale);
+      cursor: pointer; transition: transform .15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .world-card:active:not(.locked) { transform: scale(0.97); }
+    .world-card.locked { opacity: .5; cursor: not-allowed; }
+
+    .world-emoji { font-size: 50px; }
+    .world-name  { font-size: 22px; font-weight: 900; color: var(--green-dark); }
+    .world-desc  { font-size: 13px; color: #999; margin-top: 2px; }
+    .world-badge { font-size: 17px; color: var(--yellow-dark); margin-left: auto; white-space: nowrap; }
+
+    /* ── GAME HEADER ── */
+    .game-header {
+      width: 100%; background: #fff;
+      border-radius: var(--radius); padding: 12px 18px;
+      box-shadow: var(--shadow);
+      display: flex; align-items: center; justify-content: space-between;
+      margin-top: 46px;
+    }
+    .g-world  { font-size: 16px; font-weight: 800; color: var(--green-dark); }
+    .g-prog   { font-size: 13px; color: #aaa; margin-top: 2px; }
+    .g-stars  { font-size: 17px; font-weight: 800; color: var(--yellow-dark); }
+
+    .progress-dots { display: flex; gap: 7px; }
+    .dot {
+      width: 11px; height: 11px; border-radius: 50%;
+      background: var(--green-pale); transition: background .3s, transform .2s;
+    }
+    .dot.done    { background: var(--yellow-dark); }
+    .dot.current { background: var(--green-mid); transform: scale(1.35); }
+
+    /* ── WORD CARD ── */
+    .word-card {
+      width: 100%; background: #fff3e0;
+      border-radius: var(--radius); padding: 20px;
+      text-align: center; border: 3px dashed #ffcc80;
+      box-shadow: var(--shadow);
+    }
+    .word-emoji    { font-size: 58px; display: block; margin-bottom: 4px; }
+    .word-hint-txt { font-size: 14px; color: #888; font-style: italic; margin-bottom: 12px; }
+
+    /* ── HINT BOX ── */
+    .hint-box {
+      width: 100%; background: #fff8e1;
+      border-radius: 14px; padding: 9px 18px;
+      font-size: 14px; font-weight: 700; color: var(--orange);
+      border: 2px solid var(--yellow); text-align: center;
+      display: none;
+    }
+    .hint-box.visible { display: block; animation: popIn .25s ease; }
+
+    /* ── ANSWER AREA ── */
+    .answer-area {
+      width: 100%; background: #fff;
+      border-radius: var(--radius); padding: 18px;
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 9px;
+      box-shadow: var(--shadow); min-height: 82px;
+    }
+    .slot {
+      width: 54px; height: 58px;
+      border: 3px dashed var(--green-light);
+      border-radius: 14px; background: var(--green-bg);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 26px; font-weight: 900; color: var(--green-dark);
+      cursor: pointer; transition: all .15s;
+    }
+    .slot.filled  { border-style: solid; border-color: var(--green-light); background: #fff; box-shadow: 0 3px 0 var(--green-light); }
+    .slot.correct { border-color: #4caf50; background: #e8f5e9; animation: popIn .3s ease; }
+    .slot.wrong   { border-color: #ef5350; background: #ffebee; animation: shake .45s ease; }
+
+    /* ── LETTER BANK ── */
+    .letter-bank {
+      width: 100%; background: #fff;
+      border-radius: var(--radius); padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    .bank-label {
+      font-size: 12px; font-weight: 700; color: #bbb;
+      text-transform: uppercase; letter-spacing: 1px;
+      text-align: center; margin-bottom: 12px;
+    }
+    .tiles { display: flex; flex-wrap: wrap; gap: 9px; justify-content: center; }
+
+    .tile {
+      width: 54px; height: 58px;
+      background: #fff; border: 3px solid var(--green-light);
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px; font-weight: 900; color: var(--green-dark);
+      cursor: pointer;
+      box-shadow: 0 5px 0 var(--green-light), 0 6px 10px rgba(0,0,0,.1);
+      transition: transform .1s, box-shadow .1s, opacity .2s;
+      -webkit-tap-highlight-color: transparent; user-select: none;
+    }
+    .tile:active:not(.used) { transform: scale(0.9) translateY(4px); box-shadow: 0 1px 0 var(--green-light); }
+    .tile.used { opacity: .22; pointer-events: none; }
+
+    /* ── ACTION ROW ── */
+    .action-row { display: flex; gap: 10px; }
+
+    /* ── OVERLAYS ── */
+    .overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,.52); z-index: 100;
+      align-items: center; justify-content: center;
+    }
+    .overlay.active { display: flex; }
+
+    .feedback-card {
+      background: #fff; border-radius: 30px;
+      padding: 36px 28px; text-align: center;
+      max-width: 300px; width: 90%;
+      box-shadow: 0 20px 60px rgba(0,0,0,.3);
+      animation: popIn .35s cubic-bezier(.175,.885,.32,1.275);
+    }
+    .fb-emoji  { font-size: 72px; display: block; margin-bottom: 6px; }
+    .fb-title  { font-size: 32px; font-weight: 900; }
+    .fb-sub    { font-size: 15px; color: #aaa; margin: 6px 0 14px; }
+    .fb-reward { font-size: 22px; font-weight: 800; color: var(--yellow-dark); margin-bottom: 18px; }
+    .feedback-card.correct .fb-title { color: var(--green-dark); }
+    .feedback-card.wrong   .fb-title { color: #e53935; }
+
+    .complete-card {
+      background: linear-gradient(135deg, #fff9c4, #fff3e0);
+      border-radius: 30px; padding: 38px 28px; text-align: center;
+      max-width: 320px; width: 92%;
+      box-shadow: 0 20px 60px rgba(0,0,0,.3);
+      border: 4px solid var(--yellow);
+      animation: popIn .4s cubic-bezier(.175,.885,.32,1.275);
+    }
+
+    /* ── CONFETTI / FLOATERS ── */
+    #fx { position: fixed; inset: 0; pointer-events: none; z-index: 99; overflow: hidden; }
+    .confetti {
+      position: absolute; font-size: 24px;
+      animation: fall linear forwards;
+    }
+    .floater {
+      position: fixed; font-size: 30px; pointer-events: none; z-index: 98;
+      animation: floatUp 1s ease-out forwards;
+    }
+
+    /* ── KEYFRAMES ── */
+    @keyframes bounce {
+      0%,100% { transform: translateY(0); }
+      50%      { transform: translateY(-14px); }
+    }
+    @keyframes shake {
+      0%,100%{ transform: translateX(0); }
+      15%    { transform: translateX(-8px); }
+      30%    { transform: translateX(8px); }
+      45%    { transform: translateX(-6px); }
+      60%    { transform: translateX(6px); }
+      75%    { transform: translateX(-3px); }
+      90%    { transform: translateX(3px); }
+    }
+    @keyframes popIn {
+      from { transform: scale(.45); opacity: 0; }
+      to   { transform: scale(1);   opacity: 1; }
+    }
+    @keyframes fall {
+      0%   { transform: translateY(-30px) rotate(0deg);   opacity: 1; }
+      100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+    }
+    @keyframes floatUp {
+      0%   { transform: translateY(0)     rotate(0deg);  opacity: 1; }
+      100% { transform: translateY(-110px) rotate(25deg); opacity: 0; }
+    }
+    @keyframes bounceIn {
+      0%   { transform: scale(0); }
+      60%  { transform: scale(1.3); }
+      100% { transform: scale(1); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Effects layer -->
+<div id="fx"></div>
+
+<!-- ══════════════════ TITLE ══════════════════ -->
+<div class="screen active" id="screen-title">
+  <span class="title-mascot">🌿</span>
+
+  <div>
+    <div class="game-title">SpellQuest<br>Kids</div>
+    <div class="game-subtitle">A magical spelling adventure!</div>
+  </div>
+
+  <div class="stars-badge" id="titleStars">⭐ 0 Stars</div>
+
+  <button class="btn btn-primary" style="width:100%;max-width:260px;font-size:24px;padding:20px;"
+          onclick="showScreen('worlds')">🌍 Play!</button>
+
+  <p style="font-size:13px;color:#bbb;text-align:center;margin-top:4px;">
+    Tap letters · Spell words · Earn stars!
+  </p>
+</div>
+
+<!-- ══════════════════ WORLD SELECT ══════════════════ -->
+<div class="screen" id="screen-worlds">
+  <div class="back-btn" onclick="showScreen('title')">←</div>
+
+  <div style="text-align:center;margin-top:46px;">
+    <div class="screen-title">🗺️ Choose a World</div>
+    <div class="screen-sub">Where do you want to go today?</div>
+  </div>
+
+  <div id="worldList" style="width:100%;display:flex;flex-direction:column;gap:14px;"></div>
+</div>
+
+<!-- ══════════════════ GAME ══════════════════ -->
+<div class="screen" id="screen-game">
+  <div class="back-btn" onclick="goBack()">←</div>
+
+  <!-- Header -->
+  <div class="game-header">
+    <div>
+      <div class="g-world" id="gWorld">🌿 Jungle</div>
+      <div class="g-prog"  id="gProg">Word 1 of 5</div>
+    </div>
+    <div class="progress-dots" id="gDots"></div>
+    <div class="g-stars" id="gStars">⭐ 0</div>
+  </div>
+
+  <!-- Word card -->
+  <div class="word-card">
+    <span class="word-emoji"    id="wEmoji">🐱</span>
+    <div  class="word-hint-txt" id="wHint">Listen and spell this word!</div>
+    <button class="btn btn-audio" onclick="speakWord()">🔊 Hear the Word!</button>
+  </div>
+
+  <!-- Hint -->
+  <div class="hint-box" id="hintBox">💡 Hint: the word starts with "<span id="hintLetter"></span>"</div>
+
+  <!-- Answer slots -->
+  <div class="answer-area" id="answerArea"></div>
+
+  <!-- Letter bank -->
+  <div class="letter-bank">
+    <div class="bank-label">Tap the letters to spell the word!</div>
+    <div class="tiles" id="tileArea"></div>
+  </div>
+
+  <!-- Action buttons -->
+  <div class="action-row">
+    <button class="btn btn-hint"  onclick="giveHint()">💡 Hint</button>
+    <button class="btn btn-clear" onclick="clearSlots()">🔄 Clear</button>
+  </div>
+</div>
+
+<!-- ══════════════════ CORRECT FEEDBACK ══════════════════ -->
+<div class="overlay" id="overlayCorrect">
+  <div class="feedback-card correct">
+    <span class="fb-emoji"  id="fbEmoji">🎉</span>
+    <div  class="fb-title"  id="fbTitle">Amazing!</div>
+    <div  class="fb-sub"    id="fbSub">You spelled it right!</div>
+    <div  class="fb-reward" id="fbReward">+2 ⭐ Stars!</div>
+    <button class="btn btn-primary" id="fbBtn"
+            style="width:100%;font-size:18px;"
+            onclick="nextWord()">Next Word →</button>
+  </div>
+</div>
+
+<!-- ══════════════════ WRONG FEEDBACK ══════════════════ -->
+<div class="overlay" id="overlayWrong">
+  <div class="feedback-card wrong">
+    <span class="fb-emoji">😅</span>
+    <div  class="fb-title">Oops!</div>
+    <div  class="fb-sub" id="wrongSub">Almost! Try one more time!</div>
+    <button class="btn btn-secondary"
+            style="width:100%;font-size:18px;"
+            onclick="dismissWrong()">Try Again 💪</button>
+  </div>
+</div>
+
+<!-- ══════════════════ WORLD COMPLETE ══════════════════ -->
+<div class="overlay" id="overlayComplete">
+  <div class="complete-card">
+    <span style="font-size:68px;display:block;animation:bounceIn .6s ease;">🎉</span>
+    <div style="font-size:28px;font-weight:900;color:var(--green-dark);margin:10px 0;">World Complete!</div>
+    <div id="completeStars" style="font-size:32px;margin:6px 0 4px;">⭐⭐⭐</div>
+    <div id="completeName"  style="font-size:15px;color:#aaa;margin-bottom:20px;">You finished Jungle World!</div>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <button class="btn btn-primary"    onclick="goWorlds()"   style="width:100%;font-size:17px;">🗺️ More Worlds</button>
+      <button class="btn btn-secondary"  onclick="replayWorld()" style="width:100%;font-size:16px;padding:12px;">🔄 Play Again</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const WORLDS = [
+  {
+    name: 'Jungle', emoji: '🌿', unlocked: true,
+    words: [
+      { word:'CAT',   emoji:'🐱', hint:'A furry pet that says meow!'           },
+      { word:'DOG',   emoji:'🐶', hint:'A friendly pet that loves to play!'    },
+      { word:'FROG',  emoji:'🐸', hint:'It jumps and says ribbit!'             },
+      { word:'LION',  emoji:'🦁', hint:'The big, brave king of the jungle!'    },
+      { word:'BEAR',  emoji:'🐻', hint:'A fluffy animal that loves honey!'     },
+    ]
+  },
+  {
+    name: 'Space', emoji: '🚀', unlocked: false,
+    words: [
+      { word:'SUN',   emoji:'☀️', hint:'It gives us light and warmth!'         },
+      { word:'MOON',  emoji:'🌙', hint:'We see it glowing bright at night!'    },
+      { word:'STAR',  emoji:'⭐', hint:'Tiny lights twinkling in the sky!'     },
+      { word:'MARS',  emoji:'🔴', hint:'The red planet!'                       },
+      { word:'COMET', emoji:'☄️', hint:'A space rock with a glowing tail!'     },
+    ]
+  },
+  {
+    name: 'Ocean', emoji: '🌊', unlocked: false,
+    words: [
+      { word:'FISH',  emoji:'🐟', hint:'It swims and has shiny fins!'          },
+      { word:'CRAB',  emoji:'🦀', hint:'It has claws and walks sideways!'      },
+      { word:'WAVE',  emoji:'🌊', hint:'Moving water you see at the beach!'    },
+      { word:'SEAL',  emoji:'🦭', hint:'A cute, playful swimming animal!'      },
+      { word:'WHALE', emoji:'🐋', hint:'The biggest animal in the whole ocean!'},
+    ]
+  }
+];
+
+const PRAISES = ['Amazing!','Brilliant!','Fantastic!','Super!','Wonderful!','You did it!'];
+const PRAISE_EMOJIS = ['🎉','🌟','⭐','🏆','🎊','💫'];
+const CONFETTI_ITEMS = ['🌸','⭐','🌟','✨','🎉','🍃','🌼','💫','🌺','🦋'];
+
+let totalStars    = 0;
+let worldId       = 0;
+let wordIdx       = 0;
+let answer        = [];
+let usedTiles     = new Set();
+let bankLetters   = [];
+let hintShown     = false;
+let wrongCount    = 0;
+let worldStars    = [0, 0, 0];
+
+const synth = window.speechSynthesis;
+
+function speak(text, rate = 0.88) {
+  synth.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = rate; u.pitch = 1.1; u.volume = 1;
+  synth.speak(u);
+}
+
+function speakWord() {
+  speak(WORLDS[worldId].words[wordIdx].word);
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+  if (id === 'worlds') renderWorldList();
+  if (id === 'title')  document.getElementById('titleStars').textContent = '⭐ ' + totalStars + ' Stars';
+}
+
+function goBack() {
+  if (confirm('Leave this level? Your stars are saved!')) showScreen('worlds');
+}
+function goWorlds() {
+  closeAllOverlays(); showScreen('worlds');
+}
+
+function renderWorldList() {
+  const el = document.getElementById('worldList');
+  el.innerHTML = '';
+  WORLDS.forEach((w, i) => {
+    const stars = worldStars[i];
+    const card  = document.createElement('div');
+    card.className = 'world-card' + (w.unlocked ? '' : ' locked');
+    card.innerHTML = `
+      <div class="world-emoji">${w.emoji}</div>
+      <div style="flex:1">
+        <div class="world-name">${w.name} World</div>
+        <div class="world-desc">${w.unlocked ? '5 fun words to spell!' : '🔒 Finish the previous world first'}</div>
+      </div>
+      <div class="world-badge">${stars > 0 ? '⭐'.repeat(Math.min(stars, 5)) : (w.unlocked ? '▶' : '🔒')}</div>
+    `;
+    if (w.unlocked) card.onclick = () => startWorld(i);
+    el.appendChild(card);
+  });
+}
+
+function startWorld(id) {
+  worldId  = id;
+  wordIdx  = 0;
+  loadWord();
+  showScreen('game');
+  setTimeout(speakWord, 700);
+}
+
+function replayWorld() {
+  closeAllOverlays();
+  startWorld(worldId);
+}
+
+function loadWord() {
+  const w   = WORLDS[worldId];
+  const obj = w.words[wordIdx];
+
+  answer     = new Array(obj.word.length).fill(null);
+  usedTiles  = new Set();
+  hintShown  = false;
+  wrongCount = 0;
+
+  document.getElementById('gWorld').textContent = w.emoji + ' ' + w.name;
+  document.getElementById('gProg').textContent  = 'Word ' + (wordIdx + 1) + ' of ' + w.words.length;
+  document.getElementById('gStars').textContent = '⭐ ' + totalStars;
+  document.getElementById('wEmoji').textContent = obj.emoji;
+  document.getElementById('wHint').textContent  = obj.hint;
+
+  document.getElementById('hintBox').classList.remove('visible');
+
+  renderDots();
+  renderSlots(obj.word.length);
+  buildBank(obj.word);
+}
+
+function renderDots() {
+  const el = document.getElementById('gDots');
+  el.innerHTML = '';
+  WORLDS[worldId].words.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i < wordIdx ? ' done' : i === wordIdx ? ' current' : '');
+    el.appendChild(d);
+  });
+}
+
+function renderSlots(len) {
+  const area = document.getElementById('answerArea');
+  area.innerHTML = '';
+  for (let i = 0; i < len; i++) {
+    const s = document.createElement('div');
+    s.className    = 'slot';
+    s.id           = 'slot-' + i;
+    s.dataset.idx  = i;
+    s.onclick      = () => removeSlot(i);
+    area.appendChild(s);
+  }
+}
+
+function buildBank(word) {
+  const letters  = word.split('');
+  const pool     = 'ABCDEFGHIJKLMNOPRSTWY'.split('').filter(l => !letters.includes(l));
+  const extras   = pool.sort(() => Math.random() - .5).slice(0, Math.min(word.length <= 3 ? 1 : 3, pool.length));
+  bankLetters    = [...letters, ...extras].sort(() => Math.random() - .5);
+
+  const area = document.getElementById('tileArea');
+  area.innerHTML = '';
+  bankLetters.forEach((letter, i) => {
+    const t = document.createElement('div');
+    t.className   = 'tile';
+    t.id          = 'tile-' + i;
+    t.textContent = letter;
+    t.onclick     = () => placeLetter(i);
+    area.appendChild(t);
+  });
+}
+
+function placeLetter(tileIdx) {
+  if (usedTiles.has(tileIdx)) return;
+  const emptySlot = answer.indexOf(null);
+  if (emptySlot === -1) return;
+
+  answer[emptySlot] = tileIdx;
+  usedTiles.add(tileIdx);
+
+  const slot = document.getElementById('slot-' + emptySlot);
+  slot.textContent = bankLetters[tileIdx];
+  slot.classList.add('filled');
+  slot.style.animation = 'none';
+  requestAnimationFrame(() => { slot.style.animation = 'popIn .2s ease'; });
+
+  document.getElementById('tile-' + tileIdx).classList.add('used');
+
+  if (!answer.includes(null)) setTimeout(checkAnswer, 350);
+}
+
+function removeSlot(idx) {
+  const tileIdx = answer[idx];
+  if (tileIdx === null) return;
+  answer[idx] = null;
+  usedTiles.delete(tileIdx);
+
+  const slot = document.getElementById('slot-' + idx);
+  slot.textContent = '';
+  slot.classList.remove('filled', 'correct', 'wrong');
+
+  document.getElementById('tile-' + tileIdx).classList.remove('used');
+}
+
+function clearSlots() {
+  answer.forEach((_, i) => removeSlot(i));
+}
+
+function giveHint() {
+  const first = WORLDS[worldId].words[wordIdx].word[0];
+  document.getElementById('hintLetter').textContent = first;
+  document.getElementById('hintBox').classList.add('visible');
+  hintShown = true;
+  speak('The word starts with the letter ' + first);
+}
+
+function checkAnswer() {
+  const obj     = WORLDS[worldId].words[wordIdx];
+  const spelled = answer.map(ti => bankLetters[ti]).join('');
+
+  if (spelled === obj.word) {
+    onCorrect(obj);
+  } else {
+    onWrong();
+  }
+}
+
+function onCorrect(obj) {
+  obj.word.split('').forEach((_, i) => {
+    const s = document.getElementById('slot-' + i);
+    s.classList.remove('wrong');
+    s.classList.add('correct');
+  });
+
+  let earned = 1 + (hintShown ? 0 : 1) + (wrongCount === 0 ? 1 : 0);
+  totalStars          += earned;
+  worldStars[worldId] += earned;
+
+  spawnFloaters(5);
+  const praise = PRAISES[Math.floor(Math.random() * PRAISES.length)];
+  speak(praise + ' You spelled ' + obj.word + ' correctly!');
+
+  setTimeout(() => {
+    const isLast = wordIdx >= WORLDS[worldId].words.length - 1;
+    document.getElementById('fbEmoji').textContent  = PRAISE_EMOJIS[Math.floor(Math.random() * PRAISE_EMOJIS.length)];
+    document.getElementById('fbTitle').textContent  = praise;
+    document.getElementById('fbSub').textContent    = 'You spelled ' + obj.word + '!';
+    document.getElementById('fbReward').textContent = '+' + earned + (earned === 1 ? ' ⭐ Star!' : ' ⭐ Stars!');
+    document.getElementById('gStars').textContent   = '⭐ ' + totalStars;
+
+    const btn = document.getElementById('fbBtn');
+    btn.textContent = isLast ? '🎉 Finish World!' : 'Next Word →';
+    btn.onclick     = isLast ? finishWorld : nextWord;
+
+    spawnConfetti();
+    document.getElementById('overlayCorrect').classList.add('active');
+  }, 550);
+}
+
+function onWrong() {
+  wrongCount++;
+  const len = WORLDS[worldId].words[wordIdx].word.length;
+  for (let i = 0; i < len; i++) {
+    const s = document.getElementById('slot-' + i);
+    s.classList.add('wrong');
+    s.style.animation = 'none';
+    requestAnimationFrame(() => { s.style.animation = 'shake .45s ease'; });
+  }
+  speak('Oops! Try again!');
+
+  const msg = wrongCount >= 2
+    ? 'Almost there! Check the hint! 💡'
+    : 'Almost! Try one more time!';
+  document.getElementById('wrongSub').textContent = msg;
+
+  setTimeout(() => {
+    for (let i = 0; i < len; i++) {
+      document.getElementById('slot-' + i).classList.remove('wrong');
+    }
+    clearSlots();
+    if (wrongCount >= 2 && !hintShown) giveHint();
+    document.getElementById('overlayWrong').classList.add('active');
+  }, 700);
+}
+
+function dismissWrong() {
+  document.getElementById('overlayWrong').classList.remove('active');
+}
+
+function nextWord() {
+  document.getElementById('overlayCorrect').classList.remove('active');
+  wordIdx++;
+  loadWord();
+  setTimeout(speakWord, 650);
+}
+
+function finishWorld() {
+  document.getElementById('overlayCorrect').classList.remove('active');
+
+  if (worldId + 1 < WORLDS.length) WORLDS[worldId + 1].unlocked = true;
+
+  const w = WORLDS[worldId];
+  document.getElementById('completeStars').textContent = '⭐'.repeat(Math.min(worldStars[worldId], 10));
+  document.getElementById('completeName').textContent  = 'You finished ' + w.name + ' World!';
+
+  spawnConfetti();
+  speak('Congratulations! You finished ' + w.name + ' World! Amazing job!');
+  document.getElementById('overlayComplete').classList.add('active');
+}
+
+function closeAllOverlays() {
+  ['overlayCorrect','overlayWrong','overlayComplete'].forEach(id =>
+    document.getElementById(id).classList.remove('active')
+  );
+}
+
+function spawnFloaters(n) {
+  for (let i = 0; i < n; i++) {
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.className   = 'floater';
+      el.textContent = '⭐';
+      el.style.left  = (15 + Math.random() * 70) + '%';
+      el.style.top   = (25 + Math.random() * 40) + '%';
+      document.getElementById('fx').appendChild(el);
+      setTimeout(() => el.remove(), 1100);
+    }, i * 120);
+  }
+}
+
+function spawnConfetti() {
+  const fx = document.getElementById('fx');
+  for (let i = 0; i < 22; i++) {
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.className = 'confetti';
+      el.textContent = CONFETTI_ITEMS[Math.floor(Math.random() * CONFETTI_ITEMS.length)];
+      el.style.left             = Math.random() * 100 + '%';
+      el.style.animationDuration = (1.6 + Math.random() * 2) + 's';
+      el.style.animationDelay   = (Math.random() * .4) + 's';
+      fx.appendChild(el);
+      setTimeout(() => el.remove(), 4500);
+    }, i * 70);
+  }
+}
+</script>
+</body>
+</html>
